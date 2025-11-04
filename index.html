@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gerador de Certificados - Renovalar</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #f6b73c 0%, #4d9221 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 50px;
+        max-width: 500px;
+        width: 100%;
+        animation: slideIn 0.5s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .logo {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .logo-circle {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #f6b73c 0%, #4d9221 100%);
+        border-radius: 50%;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .logo-icon {
+        font-size: 40px;
+        color: white;
+      }
+
+      h1 {
+        color: #333;
+        font-size: 28px;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+
+      .subtitle {
+        color: #666;
+        text-align: center;
+        margin-bottom: 40px;
+        font-size: 14px;
+      }
+
+      .form-group {
+        margin-bottom: 25px;
+      }
+
+      label {
+        display: block;
+        color: #555;
+        font-weight: 600;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      input {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      button {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #f6b73c 0%, #4d9221 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 20px rgba(102, 126, 234, 0.6);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .success-message {
+        background: #4caf50;
+        color: white;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+        text-align: center;
+        display: none;
+        animation: fadeIn 0.5s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .preview {
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 2px solid #f0f0f0;
+      }
+
+      .preview-title {
+        color: #555;
+        font-size: 14px;
+        margin-bottom: 15px;
+        text-align: center;
+        font-weight: 600;
+      }
+
+      .certificate-preview {
+        background: #f9f9f9;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        color: #666;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="logo">
+        <div class="logo-circle">
+          <div class="logo-icon">🏠</div>
+        </div>
+        <h1>Renovalar</h1>
+        <p class="subtitle">Gerador de Certificados de Participação</p>
+      </div>
+
+      <form id="certificateForm">
+        <div class="form-group">
+          <label for="participantName">Nome Completo do Participante</label>
+          <input
+            type="text"
+            id="participantName"
+            name="participantName"
+            placeholder="Digite o nome completo"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <button type="submit" id="generateBtn">📄 Gerar Certificado</button>
+      </form>
+
+      <div class="success-message" id="successMessage">
+        ✓ Certificado gerado com sucesso!
+      </div>
+
+      <div class="preview">
+        <div class="preview-title">Preview do Certificado</div>
+        <div class="certificate-preview" id="preview">
+          Preencha o nome acima para visualizar
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById("certificateForm");
+      const input = document.getElementById("participantName");
+      const preview = document.getElementById("preview");
+      const successMessage = document.getElementById("successMessage");
+      const generateBtn = document.getElementById("generateBtn");
+
+      input.addEventListener("input", (e) => {
+        const name = e.target.value.trim();
+        if (name) {
+          preview.innerHTML = `
+                    <strong>Conferimos a ${name}</strong>, pela sua participação no treinamento de Inclusão, promovido pela Renovalar. Realizado no dia 04 de Novembro de 2025, com carga horária total de 2 horas.
+                `;
+        } else {
+          preview.innerHTML = "Preencha o nome acima para visualizar";
+        }
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const participantName = input.value.trim();
+        if (!participantName) {
+          alert("Por favor, preencha o nome do participante.");
+          return;
+        }
+
+        generateBtn.disabled = true;
+        generateBtn.textContent = "⏳ Gerando...";
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({
+            orientation: "landscape",
+            unit: "mm",
+            format: "a4",
+          });
+
+          const pageWidth = pdf.internal.pageSize.getWidth();
+          const pageHeight = pdf.internal.pageSize.getHeight();
+
+          // Carregar e adicionar a imagem base
+          const img = new Image();
+          img.src = "/images/base-pdf.png";
+
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+          });
+
+          // Adicionar imagem como fundo
+          pdf.addImage(img, "PNG", 0, 0, pageWidth, pageHeight);
+
+          // Adicionar apenas o texto do nome do participante
+          pdf.setTextColor(80, 80, 80);
+          pdf.setFontSize(18);
+          pdf.setFont(undefined, "normal");
+
+          const text = `Conferimos a ${participantName.toUpperCase()} pela sua
+          participação no treinamento de Inclusão, promovido pela
+          Renovalar. Realizado no dia 04 de Novembro de 2025, com carga
+          horária total de 2 horas
+          `;
+
+          // Posicionar o nome do participante (ajuste as coordenadas conforme necessário)
+          pdf.text(text, pageWidth / 2, 105, {
+            align: "center",
+          });
+
+          // Salvar PDF
+          pdf.save(`Certificado_${participantName.replace(/\s+/g, "_")}.pdf`);
+
+          // Mostrar mensagem de sucesso
+          successMessage.style.display = "block";
+          setTimeout(() => {
+            successMessage.style.display = "none";
+          }, 3000);
+        } catch (error) {
+          console.error("Erro ao gerar PDF:", error);
+          alert(
+            "Erro ao gerar o certificado. Verifique se a imagem existe em /images/base-pdf.png"
+          );
+        } finally {
+          generateBtn.disabled = false;
+          generateBtn.textContent = "📄 Gerar Certificado";
+        }
+      });
+    </script>
+  </body>
+</html>
